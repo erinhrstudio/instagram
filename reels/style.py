@@ -16,6 +16,9 @@ PAPER = (242, 238, 234)
 TEXT = (222, 216, 226)
 MUTED = (140, 132, 150)
 LINE = (58, 52, 64)
+import os as _os
+if _os.environ.get("TEMA", "lab") == "lab":  # tema LAB 29/11/2026 (reels/tema_lab.py): grigi caldi, niente viola
+    TEXT, MUTED, LINE = (226, 220, 204), (138, 140, 132), (46, 52, 50)
 # rosa tenue "Morrissey": colore di default della pagina
 PINK = (237, 133, 145)
 PINK_SOFT = (247, 184, 191)

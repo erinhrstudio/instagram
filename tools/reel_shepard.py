@@ -21,6 +21,10 @@ FF = imageio_ffmpeg.get_ffmpeg_exe()
 ROOT = Path(__file__).resolve().parent.parent
 SR, FPS, W, H = 44100, 30, 1080, 1920
 WHITE = (255, 255, 255)
+TEMA = os.environ.get("TEMA", "lab")   # 29/11/2026: nuovo tema LAB (reels/tema_lab.py); TEMA=classico per lo stile vecchio
+if TEMA == "lab":
+    from reels import tema_lab
+    WHITE = tema_lab.CREAM
 NOCT = 8                 # ottave nello spettro (componenti)
 FMIN = 27.5              # Hz della componente più bassa
 CENTER, SIGMA = 4.2, 1.1  # campana delle ampiezze, in ottave sopra FMIN
@@ -31,10 +35,13 @@ def amp(oct_):
 
 
 def fade(rgb, k):
-    return tuple(int(v * k + 31 * (1 - k)) for v in rgb)
+    b = tema_lab.BG_LEVEL if TEMA == "lab" else 31
+    return tuple(int(v * k + b * (1 - k)) for v in rgb)
 
 
 def centered(c, y, s, size, fill, kind="display", weight=400, tracking=0):
+    if TEMA == "lab":
+        return tema_lab.titolo(c, W, y, s, size, fill, kind, weight, tracking)
     c.text((W / 2, y), s, font(kind, size, weight), fill=fill, anchor="ma", tracking=tracking)
 
 
@@ -159,10 +166,20 @@ def chiusura_serie(c, t, end, titolo, numero=None):
 def write_mp4(out, audio, end, draw, seed, picco=0.89):
     titolo = prossima_illusione(Path(out).stem)
     numero = NUMERI.get(Path(out).stem)
-    style.set_accent(os.environ.get("ACCENTO") or accento_instagram(Path(out).stem))
-    base = Canvas(W, H, seed=seed, bg=os.environ.get("SFONDO", "griglia"))
-    base.header("ERIN · SOUNDLAB", "AUDIO ILLUSIONS")
-    if numero:  # etichetta della serie, visibile anche sulla copertina
+    strumento = None
+    if TEMA == "lab":
+        tema_lab.applica_colori()
+        base = Canvas.__new__(Canvas)
+        base.w, base.h = W, H
+        base.img = tema_lab.sfondo(W * style.S, H * style.S, seed)
+        base.d = ImageDraw.Draw(base.img)
+        tema_lab.testata(base, numero)
+        strumento = tema_lab.Strumento(audio[:int(end * SR)], SR)
+    else:
+        style.set_accent(os.environ.get("ACCENTO") or accento_instagram(Path(out).stem))
+        base = Canvas(W, H, seed=seed, bg=os.environ.get("SFONDO", "griglia"))
+        base.header("ERIN · SOUNDLAB", "AUDIO ILLUSIONS")
+    if numero and TEMA != "lab":  # etichetta della serie, visibile anche sulla copertina
         lab = f"AUDIO ILLUSION #{numero}"
         f_ = font("sans", 30, 700)
         wl = base.textlength(lab, f_, tracking=6)
@@ -188,6 +205,8 @@ def write_mp4(out, audio, end, draw, seed, picco=0.89):
             c.img = base_img.copy()
             c.d = ImageDraw.Draw(c.img)
             draw(c, f / FPS)
+            if strumento:  # la striscia INPUT sparisce quando arriva il finale della serie
+                strumento.draw(c, f / FPS, 1 - min(1, max(0, (f / FPS - (end - SERIE_DURATA - 0.4)) / 0.4)))
             chiusura_serie(c, f / FPS, end, titolo, numero)
             p.stdin.write(np.asarray(c.final().convert("RGB")).tobytes())
         p.stdin.close()

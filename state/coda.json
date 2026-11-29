@@ -72,6 +72,10 @@
       "2026-11-15": {
         "formato": "reel",
         "ora": 13
+      },
+      "2026-11-29": {
+        "formato": "reel",
+        "ora": 12
       }
     }
   },
@@ -156,5 +160,9 @@
     "fotogrammi": "75 (55%) e 76 (25%) a 30 fps",
     "logo": "assets/logo-erin-soundlab-v3.png",
     "nota": "2026-11-28/29 esperimento di Giuseppe: flash del logo appena visibile per spingere a tornare indietro e aprire il profilo. Solo Instagram (media/instagram). Confrontare questi 6 Reel con gli altri nella revisione della domenica. Per tornare indietro: git checkout 1a2afb5 -- media/instagram/<nome>.mp4. Se si rifanno questi video, rilanciare python -m tools.flash_logo."
+  },
+  "tema_lab": {
+    "da": "continuita",
+    "nota": "29/11/2026 Giuseppe: nuova grafica LAB (reels/tema_lab.py) dal Reel #14, pubblicato subito su sua richiesta. Trama tolex leggera dietro (sua richiesta). TEMA=classico per lo stile vecchio."
   }
 }
