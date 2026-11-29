@@ -142,5 +142,19 @@
     "da": "fischio-silenzio-v2",
     "passi": 10,
     "nota": "2026-11-24 Giuseppe: colori che virano al viola post dopo post. Ogni Reel in coda da 'da' in poi e' un passo (10%) piu' viola; dal decimo resta viola pieno. Rifare i video in media/instagram dopo aver cambiato l'ordine della coda."
+  },
+  "flash_logo": {
+    "post": [
+      "continuita",
+      "nota-fantasma",
+      "volume-sale",
+      "ronzio-rete",
+      "dolce-amaro",
+      "bouba-kiki"
+    ],
+    "t": 2.5,
+    "fotogrammi": "75 (55%) e 76 (25%) a 30 fps",
+    "logo": "assets/logo-erin-soundlab-v3.png",
+    "nota": "2026-11-28/29 esperimento di Giuseppe: flash del logo appena visibile per spingere a tornare indietro e aprire il profilo. Solo Instagram (media/instagram). Confrontare questi 6 Reel con gli altri nella revisione della domenica. Per tornare indietro: git checkout 1a2afb5 -- media/instagram/<nome>.mp4. Se si rifanno questi video, rilanciare python -m tools.flash_logo."
   }
 }
