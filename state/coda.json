@@ -62,12 +62,12 @@
         "ora": 20
       },
       {
-        "formato": "carosello",
-        "ora": 18
+        "formato": "reel",
+        "ora": 20
       },
       null
     ],
-    "nota": "dal 30/11 tutti i giorni feriali alle 20 italiane (14 New York): le uscite delle 22 partivano con 1-3 ore di ritardo per GitHub e i Reel tardivi andavano peggio. Giuseppe ok 27/11.",
+    "nota": "dal 30/11 tutti i giorni feriali alle 20 italiane (14 New York): le uscite delle 22 partivano con 1-3 ore di ritardo per GitHub e i Reel tardivi andavano peggio. Giuseppe ok 27/11. 29/11 Giuseppe: solo Reel sempre, anche il sabato alle 20 (niente caroselli); domenica riposo.",
     "extra": {
       "2026-11-15": {
         "formato": "reel",
