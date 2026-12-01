@@ -93,7 +93,7 @@ class Doppler:
             c.ellipse((W / 2 - 14, y + 120, W / 2 + 14, y + 148), fill=WHITE)
             c.text((W / 2, y + 170), "YOU", style.font("sans", 22, 700), fill=MUTED, anchor="ma", tracking=4)
             if t >= self.VOTO:
-                scritta(c, 1320, "COMMENT YES OR NO")
+                scritta(c, 1245, "COMMENT YES OR NO")
             return
         if t < self.CTA:
             spiega(c, t, self.SPIEGA, "THE DOPPLER EFFECT", "SAME SIREN.", "DIFFERENT NOTE.",
@@ -149,9 +149,9 @@ class Orecchie:
                         v = max(v, 0.35 * np.sin((tx - t0) * 80) * np.exp(-(tx - t0) * 8))
                 pts.append((x0 + (x1 - x0) * i / 239, y - 160 * v))
             c.line(pts, fill=style.PINK, width=5)
-            centered(c, 1220, "CLICK, THEN THE ECHO FROM INSIDE THE EAR", 26, MUTED, "sans", 700, 3)
+            centered(c, 1180, "CLICK, THEN THE ECHO FROM INSIDE THE EAR", 26, MUTED, "sans", 700, 3)
             if t >= self.VOTO:
-                scritta(c, 1320, "DID YOU HEAR THE ECHO?")
+                scritta(c, 1240, "DID YOU HEAR THE ECHO?")
             return
         if t < self.CTA:
             spiega(c, t, self.SPIEGA, "OTOACOUSTIC EMISSIONS", "YOUR EARS", "ANSWER BACK.",
@@ -197,7 +197,7 @@ class Fantasma19:
             c.ellipse((cx - 30, cy - 30, cx + 30, cy + 30), fill=WHITE)
             c.ellipse((cx - r - 20, cy - r - 20, cx + r + 20, cy + r + 20), outline=GRIGIO, width=4)
             if t >= self.VOTO:
-                scritta(c, 1320, "FEEL ANYTHING STRANGE?")
+                scritta(c, 1250, "FEEL ANYTHING STRANGE?")
             return
         if t < self.CTA:
             spiega(c, t, self.SPIEGA, "THE GHOST IN THE MACHINE", "THE GHOST", "WAS A FAN.",
@@ -245,7 +245,7 @@ class Assoluto:
             for i in (0, 1, 3, 4, 5):
                 c.rect((x0 + (i + 1) * w - 32, y0, x0 + (i + 1) * w + 32, y0 + 230), fill=(31, 28, 36), radius=6)
             if self.VOTO <= t < self.RISPOSTA:
-                scritta(c, 1300, "COMMENT THE NOTE. NOW.")
+                scritta(c, 1245, "COMMENT THE NOTE. NOW.")
             if t >= self.RISPOSTA:
                 centered(c, 1235, "IT'S AN F", 90, fade(WHITE, k(self.RISPOSTA)))
             return
@@ -365,11 +365,11 @@ class Cacatua:
             if cur:
                 b = 60 / cur[0]
                 testa = np.exp(-(((t - cur[1]) % b) / b) * 5)
-            self.uccello(c, W / 2 - 40, 920, testa)
+            self.uccello(c, W / 2 - 40, 880, testa)
             if cur:
-                centered(c, 1230, f"{cur[0]} BPM", 80, WHITE)
+                centered(c, 1120, f"{cur[0]} BPM", 70, WHITE)
             if t >= self.VOTO:
-                scritta(c, 1340, "COULD A BIRD REALLY DO THIS?")
+                scritta(c, 1225, "COULD A BIRD REALLY DO THIS?")
             return
         if t < self.CTA:
             spiega(c, t, self.SPIEGA, "SNOWBALL THE COCKATOO", "YES.", "A BIRD CAN.",
@@ -413,15 +413,15 @@ class VolumeSicuro:
             domanda(c, "EVERY +3 DB HALVES THE SAFE TIME", "HOW LONG", "IS SAFE?", 130, 150)
             i = int((t - self.T0) / self.PASSO) if t >= self.T0 else -1
             for j, (db, h) in enumerate(self.LIVELLI):
-                y = 800 + j * 72
+                y = 770 + j * 62
                 on = j == min(i, 6)
                 vis = j <= i
-                c.rect((150, y, 150 + 60 + j * 70, y + 50), fill=style.PINK if on else (GRIGIO if vis else (40, 37, 46)), radius=8)
+                c.rect((150, y, 150 + 60 + j * 70, y + 44), fill=style.PINK if on else (GRIGIO if vis else (40, 37, 46)), radius=8)
                 if vis:
-                    c.text((W - 150, y + 25), f"{db} DB  ·  {h} / WEEK", style.font("sans", 28, 700),
+                    c.text((W - 150, y + 22), f"{db} DB  ·  {h} / WEEK", style.font("sans", 28, 700),
                            fill=WHITE if on else MUTED, anchor="rm", tracking=2)
             if t >= self.VOTO:
-                scritta(c, 1360, "WHERE IS YOUR VOLUME?")
+                scritta(c, 1225, "WHERE IS YOUR VOLUME?")
             return
         if t < self.CTA:
             spiega(c, t, self.SPIEGA, "SAFE LISTENING", "1 BILLION", "AT RISK.",
