@@ -11,6 +11,7 @@ Idea: un quaderno da laboratorio audio, non un template da social.
 
 Si attiva da tools/reel_shepard.write_mp4 (TEMA=lab, default). TEMA=classico torna allo stile di prima.
 """
+import os
 from pathlib import Path
 
 import numpy as np
@@ -105,8 +106,33 @@ def sfondo(W, H, seed=0):
     base += luce[..., None] * np.array((10, 20, 19), np.float32)
     vign = ((xx / W - 0.5) ** 2 * 1.3 + (yy / H - 0.5) ** 2 * 0.9)
     base *= (1 - np.clip(vign, 0, 1) * 0.75)[..., None]
+    foto = os.environ.get("LASTRA", "")
+    if foto:
+        base = _lastra(base, foto, W, H)
     base += np.random.default_rng(seed).normal(0, 2.0, (H, W, 1)).astype(np.float32)
     return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+
+
+def _lastra(base, foto, W, H):
+    """Lastra fotografica (immagini generate con ChatGPT, assets/lastre/): riempie il quadro,
+    viene portata nella palette (meno saturazione, verso petrolio/ottone), scurita e leggermente
+    sfocata cosi resta un ambiente e non un'immagine; sfuma nel fondo verso l'alto."""
+    p = Path(foto)
+    if not p.is_absolute():
+        p = ROOT / "assets" / "lastre" / foto
+    im = Image.open(p).convert("RGB")
+    k = max(W / im.width, H / im.height)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    x0, y0 = (im.width - W) // 2, im.height - H
+    im = im.crop((x0, y0, x0 + W, y0 + H)).filter(ImageFilter.GaussianBlur(1.6 * W / 1080))
+    f = np.asarray(im, np.float32)
+    lum = f.mean(axis=2, keepdims=True)
+    f = lum + (f - lum) * 0.55
+    f = f * np.array((0.92, 1.0, 0.97), np.float32) + np.array((2, 6, 5), np.float32)
+    forza = float(os.environ.get("FORZA_LASTRA", "0.62"))
+    yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
+    sfuma = np.clip((yy - 0.42) / 0.30, 0, 1) ** 1.4
+    return base * (1 - sfuma * forza) + f * sfuma * forza
 
 
 def cornice(c, m=34, l=44):
