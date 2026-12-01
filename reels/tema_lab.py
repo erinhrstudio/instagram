@@ -24,7 +24,9 @@ LOGO = ROOT / "assets" / "logo-erin-soundlab-v3.png"
 
 INK = (13, 24, 21)             # V2 1/12: charcoal verde-nero, non nero assoluto
 CREAM = (226, 211, 181)        # crema invecchiato
-TEAL = (91, 157, 151)          # V2: petrolio desaturato da vecchio hardware, non ciano
+TEAL = (104, 178, 170)         # V2: petrolio desaturato da vecchio hardware, non ciano (V5 1/12: +12% per il telefono)
+AMBRA = (222, 146, 62)         # V5 1/12: colore "segnale" (ambra da valvola), max 10% dello schermo:
+                               # riga d'accento che afferma/rivela (finisce con . o !) e cifre del numero
 TEAL_DEEP = (38, 98, 90)
 BRASS = (164, 132, 82)         # bordo dorato del logo
 MUTED = (138, 140, 132)
@@ -282,7 +284,7 @@ def contatore(c, t, numero, t0=0.25, durata=1.1):
         fr = pos - base
         for j, off in ((base, 0), (base + 1, -1)):
             yy = (23 + (fr + off) * passo) * S
-            col = BRASS if k >= 1 else tuple(int(v * (0.75 + 0.25 * k)) for v in BRASS)
+            col = AMBRA if k >= 1 else tuple(int(v * (0.75 + 0.25 * k)) for v in BRASS)
             d.text((S, yy), str(j % 10), font=f, fill=col, anchor="ls")
         c.img.paste(crop, box[:2])
         x += w + 3
@@ -319,10 +321,19 @@ def titolo(c, W, y, s, size, fill, kind, weight, tracking):
             return _per_lettera(c, W, y, s, size, fill, k, tracking)
         y += 36 * (1 - k) ** 3
     if kind == "display" and _accento(fill):
+        fill = _segnale(fill, s)
         sz = int(size * 0.86)
         c.text((W / 2, y - size * 0.10), s.lower(), style.font("serif", sz, 500), fill=fill, anchor="ma")
         return
     c.text((W / 2, y), s, style.font(kind, size, weight), fill=fill, anchor="ma", tracking=tracking)
+
+
+def _segnale(fill, s):
+    """Riga d'accento che chiude con . o ! (la risposta, la rivelazione) -> ambra; le domande restano teal."""
+    if os.environ.get("SEGNALE", "1") != "1" or not s.rstrip().endswith((".", "!")):
+        return fill
+    k = _quanto(fill)
+    return tuple(int(BG_LEVEL + (v - BG_LEVEL) * k) for v in AMBRA)
 
 
 def _per_lettera(c, W, y, s, size, fill, k, tracking):
@@ -330,6 +341,7 @@ def _per_lettera(c, W, y, s, size, fill, k, tracking):
     e si accende, come caratteri battuti su una targhetta. Il colore pieno si ricava da fill/k."""
     pieno = tuple(BG_LEVEL + (v - BG_LEVEL) / max(k, 1e-3) for v in fill)
     if _accento(fill):
+        pieno = tuple(BG_LEVEL + (v - BG_LEVEL) / max(k, 1e-3) for v in _segnale(fill, s))
         f, s, y, tr = style.font("serif", int(size * 0.86), 500), s.lower(), y - size * 0.10, 0
     else:
         f, tr = style.font("display", size), tracking
