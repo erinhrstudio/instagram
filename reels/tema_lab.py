@@ -21,14 +21,14 @@ from reels import style
 ROOT = Path(__file__).resolve().parent.parent
 LOGO = ROOT / "assets" / "logo-erin-soundlab-v3.png"
 
-INK = (19, 23, 21)             # V2 1/12: charcoal verde-nero, non nero assoluto
-CREAM = (236, 222, 192)        # crema invecchiato
-TEAL = (92, 164, 152)          # V2: petrolio desaturato da vecchio hardware, non ciano
+INK = (13, 24, 21)             # V2 1/12: charcoal verde-nero, non nero assoluto
+CREAM = (226, 211, 181)        # crema invecchiato
+TEAL = (91, 157, 151)          # V2: petrolio desaturato da vecchio hardware, non ciano
 TEAL_DEEP = (38, 98, 90)
-BRASS = (196, 160, 98)         # bordo dorato del logo
+BRASS = (164, 132, 82)         # bordo dorato del logo
 MUTED = (138, 140, 132)
-LINE = (46, 52, 50)
-BG_LEVEL = 20                  # a cosa sfuma fade()
+LINE = (67, 82, 74)
+BG_LEVEL = 18                  # a cosa sfuma fade()
 
 ACCENTO = dict(PINK=TEAL, PINK_SOFT=BRASS, BAND=TEAL_DEEP, GLOW=(8, 20, 18),
                DIM=((20, 52, 50), (30, 100, 95), (16, 40, 38)))
@@ -119,15 +119,16 @@ def cornice(c, m=34, l=44):
 
 
 def testata(c, numero):
-    """Logo piccolo centrato in alto e numero della serie sotto, in ottone."""
+    """V3 (specifica "Vintage Lab" chiesta a ChatGPT il 1/12): logo 72 px centrato a y 108,
+    numero della serie in Bebas 25 tracking 3 con baseline a y 245, in ottone."""
     cornice(c)
     S = style.S
-    lato = 112
+    lato = 72
     logo = Image.open(LOGO).convert("RGBA").resize((lato * S, lato * S), Image.LANCZOS)
-    c.img.paste(logo, (int((c.w / 2 - lato / 2) * S), int(112 * S)), logo)
+    c.img.paste(logo, (int((c.w / 2 - lato / 2) * S), int((108 - lato / 2) * S)), logo)
     if numero:
-        lab = f"AUDIO ILLUSION / {numero:02d}"
-        c.text((c.w / 2, 244), lab, mono(20), fill=BRASS, anchor="ma", tracking=6)
+        lab = f"AUDIO ILLUSION  No. {numero:02d}"
+        c.text((c.w / 2, 245), lab, style.font("display", 25), fill=BRASS, anchor="ms", tracking=3)
 
 
 def _accento(fill):
@@ -139,8 +140,25 @@ def _accento(fill):
     return 0 <= k <= 1.01 and all(abs(BG_LEVEL + (pv - BG_LEVEL) * k - fv) <= 3 for pv, fv in zip(p, fill))
 
 
+def _quanto(fill):
+    """Frazione di dissolvenza (0-1) di un colore uscito da fade(), confrontandolo coi colori del tema."""
+    if not isinstance(fill, tuple) or len(fill) != 3:
+        return 1.0
+    for ref in (CREAM, style.PINK, style.TEXT):
+        if ref[0] == BG_LEVEL:
+            continue
+        k = (fill[0] - BG_LEVEL) / (ref[0] - BG_LEVEL)
+        if -0.01 <= k <= 1.01 and all(abs(BG_LEVEL + (r - BG_LEVEL) * k - f) <= 3 for r, f in zip(ref, fill)):
+            return max(0.0, min(1.0, k))
+    return 1.0
+
+
 def titolo(c, W, y, s, size, fill, kind, weight, tracking):
-    """centered() del tema: le righe d'accento in Bebas diventano Playfair corsivo minuscolo."""
+    """centered() del tema: le righe d'accento in Bebas diventano Playfair corsivo minuscolo.
+    V3: mentre la riga compare sale di 36 px con easeOutCubic (mai scivolate laterali)."""
+    if kind == "display":
+        k = _quanto(fill)
+        y += 36 * (1 - k) ** 3
     if kind == "display" and _accento(fill):
         sz = int(size * 0.86)
         c.text((W / 2, y - size * 0.10), s.lower(), style.font("serif", sz, 500), fill=fill, anchor="ma")
@@ -154,7 +172,7 @@ class Strumento:
     (10 ms di campioni attorno all'istante), con una leggera persistenza del fosforo. Reticolo appena visibile,
     microtesto tecnico ai lati. Niente bagliori."""
 
-    def __init__(self, audio, sr, y=1440, x0=90, x1=990, ms=12.0, alt=64):
+    def __init__(self, audio, sr, y=1325, x0=130, x1=950, ms=12.0, alt=80):
         mono_ = audio if audio.ndim == 1 else audio.mean(1)
         self.a = mono_ / (np.percentile(np.abs(mono_), 99.9) + 1e-9)
         self.sr, self.y, self.x0, self.x1, self.n, self.alt = sr, y, x0, x1, int(sr * ms / 1000), alt
@@ -192,7 +210,7 @@ class Strumento:
             c.line(list(zip(xs, ys)), fill=mix(CREAM if dt == 0 else TEAL, a), width=2.2 if dt == 0 else 2)
 
 
-def spinta(img, t, end, quanto=0.03):
+def spinta(img, t, end, quanto=0.02):
     """Movimento lento e continuo (V2): una carrellata in avanti appena percettibile su tutto il Reel."""
     z = 1 + quanto * min(1.0, t / max(end, 1e-6))
     W, H = img.size
