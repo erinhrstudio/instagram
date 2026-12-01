@@ -119,8 +119,14 @@ def sfondo(W, H, seed=0, forza_lastra=None):
 
 # Lastra fissa per alcuni Reel; gli altri ne prendono una dalla cartella in base al nome (sempre la stessa
 # per lo stesso Reel, cosi IG, TikTok e YouTube coincidono). LASTRA=nessuna la toglie.
-LASTRE_PER_REEL = {"continuita": "oscilloscopio-banco.png", "ronzio-rete": "erin-lastra-01.png",
-                   "dolce-amaro": "erin-lastra-04.png"}
+# (elenco completo dei soggetti in assets/lastre/lastre.md, generate con Codex il 1/12)
+LASTRE_PER_REEL = {"continuita": "oscilloscopio-banco.png", "ronzio-rete": "erin-lastra-01.jpg",
+                   "dolce-amaro": "erin-lastra-04.jpg", "volume-sale": "erin-lastra-17.jpg",
+                   "beat-infinito": "erin-lastra-30.jpg", "mascheramento": "erin-lastra-18.jpg",
+                   "fischio-silenzio": "erin-lastra-19.jpg", "fischio-silenzio-v2": "erin-lastra-03.jpg",
+                   "tritono": "erin-lastra-20.jpg", "melodia": "erin-lastra-21.jpg",
+                   "davanti-dietro": "erin-lastra-22.jpg", "armonica-stonata": "erin-lastra-23.jpg",
+                   "nota-fantasma": "erin-lastra-25.jpg", "bouba-kiki": "erin-lastra-28.jpg"}
 
 
 def scegli_lastra(nome):
@@ -129,7 +135,7 @@ def scegli_lastra(nome):
         return "" if v == "nessuna" else v
     if nome in LASTRE_PER_REEL:
         return LASTRE_PER_REEL[nome]
-    tutte = sorted(p.name for p in (ROOT / "assets" / "lastre").glob("*.png"))
+    tutte = sorted(p.name for p in (ROOT / "assets" / "lastre").iterdir() if p.suffix in (".png", ".jpg"))
     if not tutte:
         return ""
     import zlib
