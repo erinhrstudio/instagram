@@ -174,11 +174,12 @@ def write_mp4(out, audio, end, draw, seed, picco=0.89):
         base = Canvas.__new__(Canvas)
         base.w, base.h = W, H
         rullo = os.environ.get("RULLO", "1") == "1"
+        os.environ["_LASTRA_SCELTA"] = tema_lab.scegli_lastra(Path(out).stem)
         base.img = tema_lab.sfondo(W * style.S, H * style.S, seed)
         base.d = ImageDraw.Draw(base.img)
         tema_lab.testata(base, numero, rullo)
         strumento = tema_lab.Strumento(audio[:int(end * SR)], SR)
-        if os.environ.get("LASTRA"):
+        if os.environ["_LASTRA_SCELTA"]:
             # V4: la lampada sulla foto respira col suono (inviluppo lento + filamento che tremola appena)
             f0 = float(os.environ.get("FORZA_LASTRA", "0.62"))
             scuro = Canvas.__new__(Canvas)

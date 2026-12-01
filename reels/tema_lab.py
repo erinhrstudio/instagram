@@ -106,11 +106,32 @@ def sfondo(W, H, seed=0, forza_lastra=None):
     base += luce[..., None] * np.array((10, 20, 19), np.float32)
     vign = ((xx / W - 0.5) ** 2 * 1.3 + (yy / H - 0.5) ** 2 * 0.9)
     base *= (1 - np.clip(vign, 0, 1) * 0.75)[..., None]
-    foto = os.environ.get("LASTRA", "")
+    foto = os.environ.get("_LASTRA_SCELTA", os.environ.get("LASTRA", ""))
+    if foto == "nessuna":
+        foto = ""
     if foto:
         base = _lastra(base, foto, W, H, forza_lastra)
     base += np.random.default_rng(seed).normal(0, 2.0, (H, W, 1)).astype(np.float32)
     return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+
+
+# Lastra fissa per alcuni Reel; gli altri ne prendono una dalla cartella in base al nome (sempre la stessa
+# per lo stesso Reel, cosi IG, TikTok e YouTube coincidono). LASTRA=nessuna la toglie.
+LASTRE_PER_REEL = {"continuita": "oscilloscopio-banco.png", "ronzio-rete": "erin-lastra-01.png",
+                   "dolce-amaro": "erin-lastra-04.png"}
+
+
+def scegli_lastra(nome):
+    v = os.environ.get("LASTRA")
+    if v:
+        return "" if v == "nessuna" else v
+    if nome in LASTRE_PER_REEL:
+        return LASTRE_PER_REEL[nome]
+    tutte = sorted(p.name for p in (ROOT / "assets" / "lastre").glob("*.png"))
+    if not tutte:
+        return ""
+    import zlib
+    return tutte[zlib.crc32(nome.encode()) % len(tutte)]
 
 
 def _lastra(base, foto, W, H, forza=None):
@@ -169,34 +190,84 @@ def cornice(c, m=34, l=44):
 ALTRE_APP = bool(os.environ.get("SERIE") or os.environ.get("PIATTAFORMA"))
 
 
-def testata(c, numero, rullo=False):
-    """V3 (specifica "Vintage Lab" chiesta a ChatGPT il 1/12): logo 72 px centrato a y 108,
-    numero della serie in Bebas 25 tracking 3 con baseline a y 245, in ottone."""
-    cornice(c)
+# 1/12 Giuseppe: "logo forse invisibile ... mi piacerebbe si notasse". Logo da 72 a 132 px (Instagram),
+# con ombra morbida che lo stacca dalla trama, entrata a timbro e un solo riflesso di luce sull'ottone.
+# TikTok/Shorts: logo 96 px a sinistra del numero, sulla stessa riga, sotto la fascia coperta in alto.
+LOGO_LATO = 96 if ALTRE_APP else 132
+LOGO_Y = 246 if ALTRE_APP else 128
+NUM_Y = 258 if ALTRE_APP else 262
+
+
+def _riga_numero(c, numero):
+    """x di partenza dell'etichetta "AUDIO ILLUSION No. NN" e del logo (TikTok/Shorts: logo + etichetta centrati insieme)."""
+    f = style.font("display", 25)
+    lab = f"AUDIO ILLUSION  No. {numero:02d}" if numero else ""
+    w = c.textlength(lab, f, 3) if lab else 0
+    if ALTRE_APP:
+        tot = LOGO_LATO + 22 + w
+        xl = c.w / 2 - tot / 2
+        return xl + LOGO_LATO + 22, xl
+    return c.w / 2 - w / 2, c.w / 2 - LOGO_LATO / 2
+
+
+def _logo_img(lato):
+    return Image.open(LOGO).convert("RGBA").resize((lato, lato), Image.LANCZOS)
+
+
+def logo(c, t=None, numero=None):
+    """Logo con ombra. t=None: statico. Con t: entra a timbro (0.15-0.5 s, da 108% a 100%, dissolvenza)
+    e a 1.4 s un riflesso caldo attraversa il badge una volta sola (0.6 s)."""
     S = style.S
-    lato = 72
-    if not ALTRE_APP:
-        logo = Image.open(LOGO).convert("RGBA").resize((lato * S, lato * S), Image.LANCZOS)
-        c.img.paste(logo, (int((c.w / 2 - lato / 2) * S), int((108 - lato / 2) * S)), logo)
+    _, xl = _riga_numero(c, numero)
+    k = 1.0 if t is None else min(1.0, max(0.0, (t - 0.15) / 0.35))
+    if k <= 0:
+        return
+    e = 1 - (1 - k) ** 3
+    lato = int(LOGO_LATO * (1.08 - 0.08 * e) * S)
+    im = _logo_img(lato)
+    if t is not None and 1.4 <= t <= 2.0:                     # riflesso sull'ottone, clip sull'alfa del logo
+        u = (t - 1.4) / 0.6
+        yy, xx = np.mgrid[0:lato, 0:lato].astype(np.float32) / lato
+        banda = np.exp(-(((xx + yy * 0.6) - (-0.3 + 1.9 * u)) / 0.09) ** 2) * 0.55
+        arr = np.asarray(im, np.float32)
+        arr[..., :3] += banda[..., None] * np.array((255, 236, 200), np.float32) * (arr[..., 3:4] / 255)
+        im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    cx = (xl + LOGO_LATO / 2) * S
+    cy = LOGO_Y * S
+    a = im.getchannel("A")
+    ombra = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ombra.putalpha(a.point(lambda v: int(v * 0.7 * e)).filter(ImageFilter.GaussianBlur(9 * S)))
+    c.img.paste(ombra, (int(cx - lato / 2), int(cy - lato / 2 + 6 * S)), ombra)
+    if e < 1:
+        im.putalpha(a.point(lambda v: int(v * e)))
+    c.img.paste(im, (int(cx - lato / 2), int(cy - lato / 2)), im)
+
+
+def testata(c, numero, rullo=False):
+    """V3/V4: cornice, logo (statico se non rullo) e numero della serie in Bebas 25 tracking 3, ottone.
+    Con rullo=True logo e cifre si disegnano a ogni fotogramma (logo() e contatore())."""
+    cornice(c)
+    if not rullo:
+        logo(c, None, numero)
     if numero:
         lab = f"AUDIO ILLUSION  No. {numero:02d}"
         f = style.font("display", 25)
-        if not rullo:
-            c.text((c.w / 2, 245), lab, f, fill=BRASS, anchor="ms", tracking=3)
-            return
-        x = c.w / 2 - c.textlength(lab, f, 3) / 2
-        c.text((x, 245), lab[:-2], f, fill=BRASS, anchor="ls", tracking=3)
+        x, _ = _riga_numero(c, numero)
+        c.text((x, NUM_Y), lab if not rullo else lab[:-2], f, fill=BRASS, anchor="ls", tracking=3)
 
 
 def contatore(c, t, numero, t0=0.25, durata=1.1):
     """V4: le due cifre del numero di serie girano come un contagiri meccanico da registratore a bobine
     e si fermano sul numero giusto (la seconda cifra gira piu a lungo e si ferma per ultima)."""
+    logo(c, t, numero)
     if not numero:
         return
     S = style.S
     f = style.font("display", 25)
     lab = f"AUDIO ILLUSION  No. {numero:02d}"
-    x = c.w / 2 - c.textlength(lab, f, 3) / 2 + c.textlength(lab[:-2], f, 3) + 3
+    x0, _ = _riga_numero(c, numero)
+    x = x0 + c.textlength(lab[:-2], f, 3) + 3
+    Y = NUM_Y
     passo = 25                                   # distanza tra una cifra e la successiva sul rullo
     for i, cifra in enumerate(f"{numero:02d}"):
         giri = 10 * (1 + i) + int(cifra)          # quante cifre scorrono prima di fermarsi
@@ -204,7 +275,7 @@ def contatore(c, t, numero, t0=0.25, durata=1.1):
         e = 1 - (1 - k) ** 4                      # frenata morbida, niente rimbalzi
         pos = giri * e
         w = f.getlength("0") / S + 2
-        box = (int((x - 1) * S), int((245 - 23) * S), int((x + w + 1) * S), int((245 + 3) * S))
+        box = (int((x - 1) * S), int((Y - 23) * S), int((x + w + 1) * S), int((Y + 3) * S))
         crop = c.img.crop(box)
         d = ImageDraw.Draw(crop)
         base = int(pos)
