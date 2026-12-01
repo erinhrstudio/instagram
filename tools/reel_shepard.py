@@ -12,7 +12,7 @@ from pathlib import Path
 
 import imageio_ffmpeg
 import numpy as np
-from PIL import ImageDraw
+from PIL import Image, ImageDraw
 
 from reels import style
 from reels.style import Canvas, font, MUTED, TEXT, LINE
@@ -176,14 +176,27 @@ def write_mp4(out, audio, end, draw, seed, picco=0.89):
     titolo = prossima_illusione(Path(out).stem)
     numero = NUMERI.get(Path(out).stem)
     strumento = None
+    lampada = None
+    rullo = False
     if TEMA == "lab":
         tema_lab.applica_colori()
         base = Canvas.__new__(Canvas)
         base.w, base.h = W, H
+        rullo = os.environ.get("RULLO", "1") == "1"
+        os.environ["_LASTRA_SCELTA"] = tema_lab.scegli_lastra(Path(out).stem)
         base.img = tema_lab.sfondo(W * style.S, H * style.S, seed)
         base.d = ImageDraw.Draw(base.img)
-        tema_lab.testata(base, numero)
+        tema_lab.testata(base, numero, rullo)
         strumento = tema_lab.Strumento(audio[:int(end * SR)], SR)
+        if os.environ["_LASTRA_SCELTA"]:
+            # V4: la lampada sulla foto respira col suono (inviluppo lento + filamento che tremola appena)
+            f0 = float(os.environ.get("FORZA_LASTRA", "0.62"))
+            scuro = Canvas.__new__(Canvas)
+            scuro.w, scuro.h = W, H
+            scuro.img = tema_lab.sfondo(W * style.S, H * style.S, seed, forza_lastra=f0 * 0.72)
+            scuro.d = ImageDraw.Draw(scuro.img)
+            tema_lab.testata(scuro, numero, rullo)
+            lampada = (scuro.img, base.img.copy(), tema_lab.inviluppo_lampada(audio[:int(end * SR)], SR, FPS, end))
     else:
         style.set_accent(os.environ.get("ACCENTO") or accento_instagram(Path(out).stem))
         base = Canvas(W, H, seed=seed, bg=os.environ.get("SFONDO", "griglia"))
@@ -211,13 +224,21 @@ def write_mp4(out, audio, end, draw, seed, picco=0.89):
         for f in range(int(end * FPS)):
             c = Canvas.__new__(Canvas)
             c.w, c.h = W, H
-            c.img = base_img.copy()
+            if lampada:
+                c.img = Image.blend(lampada[0], lampada[1], float(lampada[2][f]))
+            else:
+                c.img = base_img.copy()
             c.d = ImageDraw.Draw(c.img)
+            if rullo:
+                tema_lab.contatore(c, f / FPS, numero)
             draw(c, f / FPS)
             if strumento:  # la striscia INPUT sparisce quando arriva il finale della serie
                 strumento.draw(c, f / FPS, 1 - min(1, max(0, (f / FPS - (end - SERIE_DURATA - 0.4)) / 0.4)))
             chiusura_serie(c, f / FPS, end, titolo, numero)
-            p.stdin.write(np.asarray(c.final().convert("RGB")).tobytes())
+            fr = c.final().convert("RGB")
+            if TEMA == "lab":
+                fr = tema_lab.spinta(fr, f / FPS, end)
+            p.stdin.write(np.asarray(fr).tobytes())
         p.stdin.close()
         if p.wait() != 0:
             raise RuntimeError("ffmpeg non ha completato il video")

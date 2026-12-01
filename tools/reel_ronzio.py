@@ -70,7 +70,6 @@ def draw(c, t):
                            "to find when a recording was made,",
                            "or spot where it was cut.",
                            "London's Met Police has kept logs since 2005.",
-                           "",
                            "· ENF analysis · drift exaggerated on screen"], SPIEGA + 0.5, k)
         return
     centered(c, 400, "DID YOU KNOW", 120, fade(WHITE, k(CTA)))
