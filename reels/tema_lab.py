@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from reels import style
 
@@ -89,7 +89,7 @@ TRAMA = __import__("os").environ.get("TRAMA", "tolex")   # 29/11 Giuseppe: "mi p
 FORZA_TOLEX = float(__import__("os").environ.get("FORZA_TOLEX", "11"))
 
 
-def sfondo(W, H, seed=0):
+def sfondo(W, H, seed=0, forza_lastra=None):
     """Nero caldo con trama (tolex di default, oppure TRAMA=tela per la tela da cassa), velo petrolio,
     luce morbida dall'alto, vignettatura e grana."""
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -108,12 +108,12 @@ def sfondo(W, H, seed=0):
     base *= (1 - np.clip(vign, 0, 1) * 0.75)[..., None]
     foto = os.environ.get("LASTRA", "")
     if foto:
-        base = _lastra(base, foto, W, H)
+        base = _lastra(base, foto, W, H, forza_lastra)
     base += np.random.default_rng(seed).normal(0, 2.0, (H, W, 1)).astype(np.float32)
     return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 
 
-def _lastra(base, foto, W, H):
+def _lastra(base, foto, W, H, forza=None):
     """Lastra fotografica (immagini generate con ChatGPT, assets/lastre/): riempie il quadro,
     viene portata nella palette (meno saturazione, verso petrolio/ottone), scurita e leggermente
     sfocata cosi resta un ambiente e non un'immagine; sfuma nel fondo verso l'alto."""
@@ -129,10 +129,29 @@ def _lastra(base, foto, W, H):
     lum = f.mean(axis=2, keepdims=True)
     f = lum + (f - lum) * 0.55
     f = f * np.array((0.92, 1.0, 0.97), np.float32) + np.array((2, 6, 5), np.float32)
-    forza = float(os.environ.get("FORZA_LASTRA", "0.62"))
+    if forza is None:
+        forza = float(os.environ.get("FORZA_LASTRA", "0.62"))
     yy = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
     sfuma = np.clip((yy - 0.42) / 0.30, 0, 1) ** 1.4
     return base * (1 - sfuma * forza) + f * sfuma * forza
+
+
+def inviluppo_lampada(audio, sr, fps, end, seed=7):
+    """Per ogni fotogramma un valore 0-1 (scuro->chiaro) per la lastra: segue l'energia del suono con
+    attacco 80 ms e rilascio 600 ms, piu un tremolio di filamento dell'1-2%. Mai lampeggi."""
+    m = audio if audio.ndim == 1 else audio.mean(1)
+    n = int(end * fps)
+    hop = sr / fps
+    rms = np.array([np.sqrt(np.mean(m[int(i * hop): int((i + 1) * hop)] ** 2) + 1e-12) for i in range(n)])
+    rms = rms / (np.percentile(rms, 95) + 1e-9)
+    out, v = np.zeros(n), 0.0
+    a_on, a_off = 1 - np.exp(-1 / (0.08 * fps)), 1 - np.exp(-1 / (0.6 * fps))
+    for i, r in enumerate(np.clip(rms, 0, 1)):
+        v += (r - v) * (a_on if r > v else a_off)
+        out[i] = v
+    rng = np.random.default_rng(seed)
+    filo = np.convolve(rng.normal(0, 1, n), np.ones(4) / 4, "same") * 0.03
+    return np.clip(0.25 + 0.75 * out + filo, 0, 1.25)
 
 
 def cornice(c, m=34, l=44):
@@ -144,17 +163,58 @@ def cornice(c, m=34, l=44):
     c.line([(c.w - m, m + l + 10), (c.w - m, c.h - m - l - 10)], fill=(40, 44, 40), width=1)
 
 
-def testata(c, numero):
+# TikTok / YouTube Shorts (1/12, Giuseppe: stessa grafica ovunque): coprono piu bordo di Instagram
+# (Shorts i 180 px in alto, a destra la colonna dei pulsanti). Li il logo in alto sparisce (c'e' gia' il nome
+# del profilo) e l'oscilloscopio si stringe a destra. Il numero della serie a y 245 resta nella zona sicura.
+ALTRE_APP = bool(os.environ.get("SERIE") or os.environ.get("PIATTAFORMA"))
+
+
+def testata(c, numero, rullo=False):
     """V3 (specifica "Vintage Lab" chiesta a ChatGPT il 1/12): logo 72 px centrato a y 108,
     numero della serie in Bebas 25 tracking 3 con baseline a y 245, in ottone."""
     cornice(c)
     S = style.S
     lato = 72
-    logo = Image.open(LOGO).convert("RGBA").resize((lato * S, lato * S), Image.LANCZOS)
-    c.img.paste(logo, (int((c.w / 2 - lato / 2) * S), int((108 - lato / 2) * S)), logo)
+    if not ALTRE_APP:
+        logo = Image.open(LOGO).convert("RGBA").resize((lato * S, lato * S), Image.LANCZOS)
+        c.img.paste(logo, (int((c.w / 2 - lato / 2) * S), int((108 - lato / 2) * S)), logo)
     if numero:
         lab = f"AUDIO ILLUSION  No. {numero:02d}"
-        c.text((c.w / 2, 245), lab, style.font("display", 25), fill=BRASS, anchor="ms", tracking=3)
+        f = style.font("display", 25)
+        if not rullo:
+            c.text((c.w / 2, 245), lab, f, fill=BRASS, anchor="ms", tracking=3)
+            return
+        x = c.w / 2 - c.textlength(lab, f, 3) / 2
+        c.text((x, 245), lab[:-2], f, fill=BRASS, anchor="ls", tracking=3)
+
+
+def contatore(c, t, numero, t0=0.25, durata=1.1):
+    """V4: le due cifre del numero di serie girano come un contagiri meccanico da registratore a bobine
+    e si fermano sul numero giusto (la seconda cifra gira piu a lungo e si ferma per ultima)."""
+    if not numero:
+        return
+    S = style.S
+    f = style.font("display", 25)
+    lab = f"AUDIO ILLUSION  No. {numero:02d}"
+    x = c.w / 2 - c.textlength(lab, f, 3) / 2 + c.textlength(lab[:-2], f, 3) + 3
+    passo = 25                                   # distanza tra una cifra e la successiva sul rullo
+    for i, cifra in enumerate(f"{numero:02d}"):
+        giri = 10 * (1 + i) + int(cifra)          # quante cifre scorrono prima di fermarsi
+        k = min(1.0, max(0.0, (t - t0 - 0.12 * i) / (durata + 0.25 * i)))
+        e = 1 - (1 - k) ** 4                      # frenata morbida, niente rimbalzi
+        pos = giri * e
+        w = f.getlength("0") / S + 2
+        box = (int((x - 1) * S), int((245 - 23) * S), int((x + w + 1) * S), int((245 + 3) * S))
+        crop = c.img.crop(box)
+        d = ImageDraw.Draw(crop)
+        base = int(pos)
+        fr = pos - base
+        for j, off in ((base, 0), (base + 1, -1)):
+            yy = (23 + (fr + off) * passo) * S
+            col = BRASS if k >= 1 else tuple(int(v * (0.75 + 0.25 * k)) for v in BRASS)
+            d.text((S, yy), str(j % 10), font=f, fill=col, anchor="ls")
+        c.img.paste(crop, box[:2])
+        x += w + 3
 
 
 def _accento(fill):
@@ -184,6 +244,8 @@ def titolo(c, W, y, s, size, fill, kind, weight, tracking):
     V3: mentre la riga compare sale di 36 px con easeOutCubic (mai scivolate laterali)."""
     if kind == "display":
         k = _quanto(fill)
+        if 0.02 < k < 0.995 and os.environ.get("LETTERE", "1") == "1":
+            return _per_lettera(c, W, y, s, size, fill, k, tracking)
         y += 36 * (1 - k) ** 3
     if kind == "display" and _accento(fill):
         sz = int(size * 0.86)
@@ -192,13 +254,34 @@ def titolo(c, W, y, s, size, fill, kind, weight, tracking):
     c.text((W / 2, y), s, style.font(kind, size, weight), fill=fill, anchor="ma", tracking=tracking)
 
 
+def _per_lettera(c, W, y, s, size, fill, k, tracking):
+    """V4: la riga entra lettera per lettera da sinistra (sfasamento 45%), ogni lettera sale di 36 px
+    e si accende, come caratteri battuti su una targhetta. Il colore pieno si ricava da fill/k."""
+    pieno = tuple(BG_LEVEL + (v - BG_LEVEL) / max(k, 1e-3) for v in fill)
+    if _accento(fill):
+        f, s, y, tr = style.font("serif", int(size * 0.86), 500), s.lower(), y - size * 0.10, 0
+    else:
+        f, tr = style.font("display", size), tracking
+    n = max(1, len(s))
+    x = W / 2 - c.textlength(s, f, tr) / 2
+    for i, ch in enumerate(s):
+        ki = min(1.0, max(0.0, (k - 0.45 * i / n) / 0.55))
+        e = 1 - (1 - ki) ** 3
+        col = tuple(int(BG_LEVEL + (v - BG_LEVEL) * e) for v in pieno)
+        if ki > 0 and ch != " ":
+            c.text((x, y + 36 * (1 - e)), ch, f, fill=col, anchor="la")
+        x += f.getlength(ch) / style.S + tr
+
+
 class Strumento:
     """V2 (1/12, critica di Giuseppe: "meno plugin UI, più laboratorio analogico"): oscilloscopio.
     Una linea sottile attraversa lo schermo; quando arriva il suono ci compare sopra la forma d'onda VERA
     (10 ms di campioni attorno all'istante), con una leggera persistenza del fosforo. Reticolo appena visibile,
     microtesto tecnico ai lati. Niente bagliori."""
 
-    def __init__(self, audio, sr, y=1405, x0=130, x1=950, ms=12.0, alt=80):
+    def __init__(self, audio, sr, y=1405, x0=None, x1=None, ms=12.0, alt=80):
+        if x0 is None:
+            x0, x1 = (170, 910) if ALTRE_APP else (130, 950)
         mono_ = audio if audio.ndim == 1 else audio.mean(1)
         self.a = mono_ / (np.percentile(np.abs(mono_), 99.9) + 1e-9)
         self.sr, self.y, self.x0, self.x1, self.n, self.alt = sr, y, x0, x1, int(sr * ms / 1000), alt
@@ -229,7 +312,12 @@ class Strumento:
         c.text((x1, y - self.alt - 34), f"T {int(t // 60):02d}:{t % 60:04.1f}", f, fill=mix(MUTED, 0.9),
                anchor="ra", tracking=4)
         c.text((x0, y + self.alt + 18), "10 ms / DIV", f, fill=mix(MUTED, 0.6), tracking=4)
-        xs = np.linspace(x0, x1, 300)
+        on = min(1.0, max(0.0, (t - 0.15) / 0.5))      # V4: accensione da tubo catodico, dal centro ai lati
+        on = 1 - (1 - on) ** 3
+        if on <= 0:
+            return
+        cx, mezzo = (x0 + x1) / 2, (x1 - x0) / 2 * on
+        xs = np.linspace(cx - mezzo, cx + mezzo, 300)
         for dt, a in ((-2 / 30, 0.18), (-1 / 30, 0.38), (0, 1.0)):   # persistenza del fosforo
             seg = self._traccia(max(0, t + dt))
             ys = y - np.interp(np.linspace(0, len(seg) - 1, 300), np.arange(len(seg)), seg) * self.alt
