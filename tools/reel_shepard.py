@@ -69,6 +69,13 @@ TITOLI = {
     "vino": "WHICH WINE DO YOU BUY?",
     "ratti-tempo": "THE TEMPO RATS DANCE TO",
     "gomma": "THE SONG THAT GETS STUCK",
+    "doppler": "THE SIREN THAT CHANGES NOTE",
+    "orecchie-suonano": "YOUR EARS MAKE SOUND",
+    "fantasma-19hz": "THE 19 HZ GHOST",
+    "orecchio-assoluto": "WHICH NOTE IS THIS?",
+    "mozart": "DOES MOZART MAKE YOU SMARTER?",
+    "cacatua": "THE BIRD THAT DANCES IN TIME",
+    "volume-sicuro": "HOW LOUD IS TOO LOUD?",
     "beat-infinito": "THE BEAT THAT SPEEDS UP FOREVER",
     "scala-infinita": "THE SCALE THAT NEVER ENDS",
     "tritono": "UP OR DOWN?",
@@ -102,7 +109,9 @@ if os.environ.get("SERIE") == "tiktok-en":
 # YouTube Shorts (@erinhrstudio) continua la sua numerazione: l'ultima uscita era #23 continuita (13/11).
 # Ogni illusione nuova va aggiunta qui in fondo e renderizzata con SERIE=youtube PIATTAFORMA=youtube in media/youtube/en/.
 ORDINE_YOUTUBE = ["nota-fantasma", "volume-sale", "ronzio-rete", "dolce-amaro", "bouba-kiki",
-                  "stesso-volume", "campana", "neonati", "balena-52", "vino", "ratti-tempo", "gomma"]
+                  "stesso-volume", "campana", "neonati", "balena-52", "vino", "ratti-tempo", "gomma",
+                  "doppler", "orecchie-suonano", "fantasma-19hz", "orecchio-assoluto", "mozart", "cacatua",
+                  "volume-sicuro"]
 if os.environ.get("SERIE") == "youtube":
     NUMERI = {n: 24 + i for i, n in enumerate(ORDINE_YOUTUBE)}
 SERIE_DURATA = 4.5
