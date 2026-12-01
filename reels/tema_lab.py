@@ -172,7 +172,7 @@ class Strumento:
     (10 ms di campioni attorno all'istante), con una leggera persistenza del fosforo. Reticolo appena visibile,
     microtesto tecnico ai lati. Niente bagliori."""
 
-    def __init__(self, audio, sr, y=1325, x0=130, x1=950, ms=12.0, alt=80):
+    def __init__(self, audio, sr, y=1405, x0=130, x1=950, ms=12.0, alt=80):
         mono_ = audio if audio.ndim == 1 else audio.mean(1)
         self.a = mono_ / (np.percentile(np.abs(mono_), 99.9) + 1e-9)
         self.sr, self.y, self.x0, self.x1, self.n, self.alt = sr, y, x0, x1, int(sr * ms / 1000), alt
