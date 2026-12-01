@@ -208,7 +208,10 @@ def write_mp4(out, audio, end, draw, seed, picco=0.89):
             if strumento:  # la striscia INPUT sparisce quando arriva il finale della serie
                 strumento.draw(c, f / FPS, 1 - min(1, max(0, (f / FPS - (end - SERIE_DURATA - 0.4)) / 0.4)))
             chiusura_serie(c, f / FPS, end, titolo, numero)
-            p.stdin.write(np.asarray(c.final().convert("RGB")).tobytes())
+            fr = c.final().convert("RGB")
+            if TEMA == "lab":
+                fr = tema_lab.spinta(fr, f / FPS, end)
+            p.stdin.write(np.asarray(fr).tobytes())
         p.stdin.close()
         if p.wait() != 0:
             raise RuntimeError("ffmpeg non ha completato il video")

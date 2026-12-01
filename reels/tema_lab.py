@@ -21,24 +21,47 @@ from reels import style
 ROOT = Path(__file__).resolve().parent.parent
 LOGO = ROOT / "assets" / "logo-erin-soundlab-v3.png"
 
-INK = (12, 13, 13)             # nero caldo
-CREAM = (244, 230, 200)        # crema del logo, un filo più chiaro per la leggibilità
-TEAL = (52, 190, 182)          # petrolio del logo, schiarito per lo schermo nero
-TEAL_DEEP = (0, 120, 112)
-BRASS = (201, 164, 98)         # bordo dorato del logo
+INK = (19, 23, 21)             # V2 1/12: charcoal verde-nero, non nero assoluto
+CREAM = (236, 222, 192)        # crema invecchiato
+TEAL = (92, 164, 152)          # V2: petrolio desaturato da vecchio hardware, non ciano
+TEAL_DEEP = (38, 98, 90)
+BRASS = (196, 160, 98)         # bordo dorato del logo
 MUTED = (138, 140, 132)
 LINE = (46, 52, 50)
-BG_LEVEL = 14                  # a cosa sfuma fade()
+BG_LEVEL = 20                  # a cosa sfuma fade()
 
-ACCENTO = dict(PINK=TEAL, PINK_SOFT=BRASS, BAND=TEAL_DEEP, GLOW=(4, 18, 17),
+ACCENTO = dict(PINK=TEAL, PINK_SOFT=BRASS, BAND=TEAL_DEEP, GLOW=(8, 20, 18),
                DIM=((20, 52, 50), (30, 100, 95), (16, 40, 38)))
+
+
+MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+_mono = {}
+
+
+def mono(size):
+    """Microtesto tecnico (V2): monospaziato, piccolo, spaziato."""
+    from PIL import ImageFont
+    if size not in _mono:
+        _mono[size] = ImageFont.truetype(MONO, size * style.S)
+    return _mono[size]
+
+
+def _kicker(self, x, y, s, center=False):
+    """Kicker del tema: microtesto monospaziato in ottone tra due trattini sottili."""
+    f = mono(19)
+    w = self.textlength(s, f, 5)
+    x = (self.w - w) / 2 if center else x
+    self.rect((x - 46, y + 11, x - 22, y + 12.5), fill=TEAL)
+    self.rect((x + w + 22, y + 11, x + w + 46, y + 12.5), fill=TEAL)
+    self.text((x, y), s, f, fill=BRASS, tracking=5)
 
 
 def applica_colori():
     """Colori del tema nelle variabili globali di reels.style (accento, testo, linee)."""
     style.set_accent("soundlab")
     vars(style).update(ACCENTO)
-    vars(style).update(TEXT=(226, 220, 204), MUTED=MUTED, LINE=LINE, TINT=(1.0, 1.0, 1.0))
+    vars(style).update(TEXT=(222, 214, 194), MUTED=MUTED, LINE=LINE, TINT=(1.0, 1.0, 1.0))
+    style.Canvas.kicker = _kicker
 
 
 def _tolex(W, H, seed=0):
@@ -86,16 +109,25 @@ def sfondo(W, H, seed=0):
     return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
 
 
+def cornice(c, m=34, l=44):
+    """V2: cornice sottile a squadre negli angoli, come una targhetta da strumento (idea dalla tavola di Giuseppe)."""
+    col = (88, 78, 56)
+    for x, y, dx, dy in ((m, m, 1, 1), (c.w - m, m, -1, 1), (m, c.h - m, 1, -1), (c.w - m, c.h - m, -1, -1)):
+        c.line([(x, y + dy * l), (x, y), (x + dx * l, y)], fill=col, width=1.6)
+    c.line([(m, m + l + 10), (m, c.h - m - l - 10)], fill=(40, 44, 40), width=1)
+    c.line([(c.w - m, m + l + 10), (c.w - m, c.h - m - l - 10)], fill=(40, 44, 40), width=1)
+
+
 def testata(c, numero):
     """Logo piccolo centrato in alto e numero della serie sotto, in ottone."""
+    cornice(c)
     S = style.S
     lato = 112
     logo = Image.open(LOGO).convert("RGBA").resize((lato * S, lato * S), Image.LANCZOS)
     c.img.paste(logo, (int((c.w / 2 - lato / 2) * S), int(112 * S)), logo)
     if numero:
-        lab = f"AUDIO ILLUSION  No. {numero}"
-        f = style.font("sans", 21, 600)
-        c.text((c.w / 2, 242), lab, f, fill=BRASS, anchor="ma", tracking=6)
+        lab = f"AUDIO ILLUSION / {numero:02d}"
+        c.text((c.w / 2, 244), lab, mono(20), fill=BRASS, anchor="ma", tracking=6)
 
 
 def _accento(fill):
@@ -117,35 +149,53 @@ def titolo(c, W, y, s, size, fill, kind, weight, tracking):
 
 
 class Strumento:
-    """Striscia "INPUT": inviluppo reale dell'audio degli ultimi 3 s che scorre, testina e cronometro."""
+    """V2 (1/12, critica di Giuseppe: "meno plugin UI, più laboratorio analogico"): oscilloscopio.
+    Una linea sottile attraversa lo schermo; quando arriva il suono ci compare sopra la forma d'onda VERA
+    (10 ms di campioni attorno all'istante), con una leggera persistenza del fosforo. Reticolo appena visibile,
+    microtesto tecnico ai lati. Niente bagliori."""
 
-    def __init__(self, audio, sr, y=1430, x0=150, x1=930, finestra=3.0, n=120):
-        mono = audio if audio.ndim == 1 else audio.mean(1)
-        hop = int(sr / 100)
-        m = len(mono) // hop
-        env = np.sqrt((mono[:m * hop].reshape(m, hop) ** 2).mean(1))
-        self.env = env / (np.percentile(env, 99) + 1e-9)
-        self.y, self.x0, self.x1, self.fin, self.n = y, x0, x1, finestra, n
+    def __init__(self, audio, sr, y=1440, x0=90, x1=990, ms=12.0, alt=64):
+        mono_ = audio if audio.ndim == 1 else audio.mean(1)
+        self.a = mono_ / (np.percentile(np.abs(mono_), 99.9) + 1e-9)
+        self.sr, self.y, self.x0, self.x1, self.n, self.alt = sr, y, x0, x1, int(sr * ms / 1000), alt
+
+    def _traccia(self, t):
+        j = int(t * self.sr)
+        seg = self.a[max(0, j - self.n // 2): j + self.n // 2]
+        if len(seg) < self.n:
+            seg = np.pad(seg, (0, self.n - len(seg)))
+        # trigger sul passaggio per lo zero in salita: la forma resta ferma come su un oscilloscopio vero
+        z = np.where((seg[:-1] <= 0) & (seg[1:] > 0))[0]
+        if len(z) and z[0] < self.n // 3:
+            seg = np.concatenate([seg[z[0]:], np.zeros(z[0])])
+        return np.clip(seg, -1.2, 1.2)
 
     def draw(self, c, t, k=1.0):
         if k <= 0:
             return
-        y, x0, x1, n = self.y, self.x0, self.x1, self.n
+        y, x0, x1 = self.y, self.x0, self.x1
         mix = lambda col, a: tuple(int(BG_LEVEL + (v - BG_LEVEL) * a * k) for v in col)
-        f = style.font("sans", 18, 700)
-        c.text((x0, y - 66), "INPUT", f, fill=mix(MUTED, 1), tracking=5)
-        c.text((x1, y - 66), f"{int(t // 60):02d}:{t % 60:04.1f}", f, fill=mix(MUTED, 1), anchor="ra", tracking=3)
-        c.line([(x0, y), (x1, y)], fill=mix(LINE, 1), width=1)
-        passo = (x1 - x0) / n
-        for i in range(n):
-            tt = t - self.fin + self.fin * (i + 1) / n
-            if tt < 0:
-                continue
-            j = int(tt * 100)
-            a = float(self.env[min(j, len(self.env) - 1)]) if j >= 0 else 0
-            h = 2 + 40 * min(1.0, a)
-            x = x0 + i * passo
-            vivo = 0.35 + 0.65 * (i / n) ** 2               # il passato si spegne verso sinistra
-            col = mix(CREAM if i > n - 4 else TEAL, vivo)
-            c.rect((x, y - h, x + passo * 0.55, y + h * 0.35), fill=col)
-        c.rect((x1 + 8, y - 44, x1 + 10, y + 16), fill=mix(BRASS, 1))   # testina
+        for i in range(11):                                # reticolo
+            x = x0 + (x1 - x0) * i / 10
+            c.line([(x, y - self.alt - 6), (x, y + self.alt + 6)], fill=mix(LINE, 0.55), width=1)
+        c.line([(x0, y - self.alt - 6), (x1, y - self.alt - 6)], fill=mix(LINE, 0.55), width=1)
+        c.line([(x0, y + self.alt + 6), (x1, y + self.alt + 6)], fill=mix(LINE, 0.55), width=1)
+        f = mono(15)
+        c.text((x0, y - self.alt - 34), "CH1  INPUT", f, fill=mix(MUTED, 0.9), tracking=4)
+        c.text((x1, y - self.alt - 34), f"T {int(t // 60):02d}:{t % 60:04.1f}", f, fill=mix(MUTED, 0.9),
+               anchor="ra", tracking=4)
+        c.text((x0, y + self.alt + 18), "10 ms / DIV", f, fill=mix(MUTED, 0.6), tracking=4)
+        xs = np.linspace(x0, x1, 300)
+        for dt, a in ((-2 / 30, 0.18), (-1 / 30, 0.38), (0, 1.0)):   # persistenza del fosforo
+            seg = self._traccia(max(0, t + dt))
+            ys = y - np.interp(np.linspace(0, len(seg) - 1, 300), np.arange(len(seg)), seg) * self.alt
+            c.line(list(zip(xs, ys)), fill=mix(CREAM if dt == 0 else TEAL, a), width=2.2 if dt == 0 else 2)
+
+
+def spinta(img, t, end, quanto=0.03):
+    """Movimento lento e continuo (V2): una carrellata in avanti appena percettibile su tutto il Reel."""
+    z = 1 + quanto * min(1.0, t / max(end, 1e-6))
+    W, H = img.size
+    w, h = W / z, H / z
+    return img.crop(((W - w) / 2, (H - h) / 2 - (H - h) * 0.1, (W + w) / 2, (H + h) / 2 - (H - h) * 0.1)
+                    ).resize((W, H), Image.BICUBIC)
