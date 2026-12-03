@@ -1088,7 +1088,9 @@
   "lingua": "en",
   "lingua_audio": "",
   "uscita_roma": "2026-12-04 18:00",
-  "publish_at": "2026-12-04T17:00:00Z"
+  "publish_at": "2026-12-04T17:00:00Z",
+  "video_id": "3F2xlZgFNJc",
+  "sincronizzato": "2026-12-04T17:00:00Z"
  },
  {
   "nome": "orecchie-suonano-en",
@@ -1106,7 +1108,9 @@
   "lingua": "en",
   "lingua_audio": "",
   "uscita_roma": "2026-12-05 18:00",
-  "publish_at": "2026-12-05T17:00:00Z"
+  "publish_at": "2026-12-05T17:00:00Z",
+  "video_id": "kGIefueTVcU",
+  "sincronizzato": "2026-12-05T17:00:00Z"
  },
  {
   "nome": "fantasma-19hz-en",
@@ -1124,7 +1128,9 @@
   "lingua": "en",
   "lingua_audio": "",
   "uscita_roma": "2026-12-06 18:00",
-  "publish_at": "2026-12-06T17:00:00Z"
+  "publish_at": "2026-12-06T17:00:00Z",
+  "video_id": "1Q4VjMF1pGM",
+  "sincronizzato": "2026-12-06T17:00:00Z"
  },
  {
   "nome": "orecchio-assoluto-en",
@@ -1142,7 +1148,9 @@
   "lingua": "en",
   "lingua_audio": "",
   "uscita_roma": "2026-12-07 18:00",
-  "publish_at": "2026-12-07T17:00:00Z"
+  "publish_at": "2026-12-07T17:00:00Z",
+  "video_id": "bRA3WPrXEag",
+  "sincronizzato": "2026-12-07T17:00:00Z"
  },
  {
   "nome": "mozart-en",
@@ -1160,7 +1168,9 @@
   "lingua": "en",
   "lingua_audio": "",
   "uscita_roma": "2026-12-08 18:00",
-  "publish_at": "2026-12-08T17:00:00Z"
+  "publish_at": "2026-12-08T17:00:00Z",
+  "video_id": "BNfA3L-PQZk",
+  "sincronizzato": "2026-12-08T17:00:00Z"
  },
  {
   "nome": "cacatua-en",
@@ -1178,7 +1188,9 @@
   "lingua": "en",
   "lingua_audio": "",
   "uscita_roma": "2026-12-09 18:00",
-  "publish_at": "2026-12-09T17:00:00Z"
+  "publish_at": "2026-12-09T17:00:00Z",
+  "video_id": "S6ddKBHb9v0",
+  "sincronizzato": "2026-12-09T17:00:00Z"
  },
  {
   "nome": "volume-sicuro-en",
