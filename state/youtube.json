@@ -1049,7 +1049,8 @@
   "uscita_roma": "2026-12-02 18:00",
   "publish_at": "2026-12-02T17:00:00Z",
   "video_id": "vUwgHqnbnvc",
-  "sincronizzato": "2026-12-02T17:00:00Z"
+  "sincronizzato": "2026-12-02T17:00:00Z",
+  "pubblico": true
  },
  {
   "nome": "gomma-en",
