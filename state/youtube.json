@@ -1070,7 +1070,8 @@
   "uscita_roma": "2026-12-03 18:00",
   "publish_at": "2026-12-03T17:00:00Z",
   "video_id": "6d-ixHghEr0",
-  "sincronizzato": "2026-12-03T17:00:00Z"
+  "sincronizzato": "2026-12-03T17:00:00Z",
+  "pubblico": true
  },
  {
   "nome": "doppler-en",
@@ -1208,6 +1209,8 @@
   "lingua": "en",
   "lingua_audio": "",
   "uscita_roma": "2026-12-10 18:00",
-  "publish_at": "2026-12-10T17:00:00Z"
+  "publish_at": "2026-12-10T17:00:00Z",
+  "video_id": "uO7l3y8aoFw",
+  "sincronizzato": "2026-12-10T17:00:00Z"
  }
 ]
