@@ -158,3 +158,77 @@ def refresh_token(token):
     r = _check(requests.get("https://graph.instagram.com/refresh_access_token",
                             params={"grant_type": "ig_refresh_token", "access_token": token}, timeout=30))
     return r["access_token"], r.get("expires_in")
+
+
+# --- Reel con musica (Audio API di Meta) ---------------------------------------------------
+# Serve il token "login con Facebook" (secret IG_FB_TOKEN): l'API con login di Instagram
+# non supporta la musica. Usa graph.facebook.com e l'id Instagram collegato alla Pagina.
+FB_API = "https://graph.facebook.com/v23.0"
+
+
+def fb_ig_user(fb_token, username="erin.soundlab"):
+    pages = _check(requests.get(f"{FB_API}/me/accounts", params={
+        "fields": "instagram_business_account{id,username}", "access_token": fb_token}, timeout=30))
+    for p in pages.get("data", []):
+        ig = p.get("instagram_business_account") or {}
+        if ig.get("username") == username:
+            return ig["id"]
+    raise RuntimeError(f"Nessuna Pagina Facebook collegata a {username} con questo token")
+
+
+def cerca_audio(fb_token, uid, query=None):
+    params = {"audio_type": "music", "user_id": uid, "access_token": fb_token}
+    if query:
+        params["search_query"] = query
+    return _check(requests.get(f"{FB_API}/ig_audio", params=params, timeout=30)).get("audio", [])
+
+
+def scegli_audio(fb_token, uid, musica):
+    """musica = {"audio_id": ...} oppure {"cerca": "artista titolo"} (prende il primo risultato)."""
+    if musica.get("audio_id"):
+        return str(musica["audio_id"]), musica.get("titolo", "")
+    res = cerca_audio(fb_token, uid, musica["cerca"])
+    if not res:
+        raise RuntimeError(f"Nessun brano trovato per '{musica['cerca']}'")
+    a = res[0]
+    return a["audio_id"], f"{a.get('display_artist')} - {a.get('title')}"
+
+
+def publish_reel_music(urls, caption, fb_token, musica, wait_s=900, trial=None):
+    """Come publish_reel_url, ma con un brano della libreria musicale attaccato al Reel."""
+    uid = fb_ig_user(fb_token, musica.get("account", "erin.soundlab"))
+    audio_id, titolo = scegli_audio(fb_token, uid, musica)
+    print(f"  musica: {titolo or audio_id} (id {audio_id})")
+    conf = {"audio_id": audio_id, "audio_volume": int(musica.get("audio_volume", 100)),
+            "video_volume": int(musica.get("video_volume", 100))}
+    err = None
+    for url in urls:
+        try:
+            data = {"media_type": "REELS", "video_url": url, "caption": caption, "share_to_feed": "true",
+                    "audio_configuration": json.dumps(conf), "access_token": fb_token}
+            if trial:
+                data["trial_params"] = json.dumps({"graduation_strategy": trial})
+            c = _check(requests.post(f"{FB_API}/{uid}/media", data=data, timeout=60))
+            _wait_fb(c["id"], fb_token, wait_s)
+            print("  video accettato da", url)
+            break
+        except RuntimeError as e:
+            print("  video rifiutato da", url, "->", e)
+            err = e
+    else:
+        raise err
+    p = _check(requests.post(f"{FB_API}/{uid}/media_publish",
+                             data={"creation_id": c["id"], "access_token": fb_token}, timeout=60))
+    return {"media_id": p["id"], "username": musica.get("account", "erin.soundlab"), "musica": titolo or audio_id}
+
+
+def _wait_fb(cid, token, wait_s):
+    deadline = time.time() + wait_s
+    while True:
+        s = _check(requests.get(f"{FB_API}/{cid}", params={"fields": "status_code,status",
+                                                            "access_token": token}, timeout=30))
+        if s.get("status_code") == "FINISHED":
+            return
+        if s.get("status_code") in ("ERROR", "EXPIRED") or time.time() > deadline:
+            raise RuntimeError(f"Elaborazione fallita: {s}")
+        time.sleep(5)

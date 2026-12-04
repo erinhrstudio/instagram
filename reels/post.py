@@ -6,7 +6,10 @@ quindi il repository deve essere pubblico.
 
 Uso: python -m reels.post <nome> [--publish | --check] [--reel]
 --check crea i contenitori su Instagram senza pubblicare (verifica che accetti immagini e video).
---reel pubblica il post come Reel verticale (media/instagram/<nome>.mp4 se c'è, altrimenti media/tiktok/<nome>.mp4, generato se manca).
+--reel pubblica il post come Reel verticale; con posts/<nome>/ig_musica.json
+({"audio_id": ...} o {"cerca": "artista titolo"}, audio_volume/video_volume 1-100) gli attacca un brano
+della libreria musicale (serve IG_FB_TOKEN).
+Video: (media/instagram/<nome>.mp4 se c'è, altrimenti media/tiktok/<nome>.mp4, generato se manca).
 """
 import argparse, json, os, sys
 from datetime import datetime, timezone
@@ -108,10 +111,22 @@ def reel(a):
     rel = video.relative_to(ROOT).as_posix()
     # il video deve essere già nel repository: Instagram lo scarica da un URL pubblico
     urls = [f"https://cdn.jsdelivr.net/gh/{repo}@{ref}/{rel}", f"https://raw.githubusercontent.com/{repo}/{ref}/{rel}"]
-    from reels.publish import publish_reel_url
-    res = publish_reel_url(urls, caption, token, trial=a.trial)
+    # musica dalla libreria di Instagram: solo se il post ha ig_musica.json (le illusioni no, hanno il loro audio)
+    musica_file = folder / "ig_musica.json"
+    if musica_file.exists():
+        fb_token = os.environ.get("IG_FB_TOKEN")
+        if not fb_token:
+            print("Il Reel vuole la musica ma manca il secret IG_FB_TOKEN (login con Facebook).", file=sys.stderr)
+            return 1
+        from reels.publish import publish_reel_music
+        res = publish_reel_music(urls, caption, fb_token, json.loads(musica_file.read_text()), trial=a.trial)
+    else:
+        from reels.publish import publish_reel_url
+        res = publish_reel_url(urls, caption, token, trial=a.trial)
     entry = {"id": f"post:{a.name}", "media_id": res["media_id"], "formato": "reel-trial" if a.trial else "reel",
              "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    if res.get("musica"):
+        entry["musica"] = res["musica"]
     # stesso Reel sulla Pagina Facebook (solo se FB_PAGE_ID e FB_PAGE_TOKEN ci sono; mai per i Trial Reel)
     from reels import facebook
     if facebook.configured() and not a.trial:

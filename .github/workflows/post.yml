@@ -40,6 +40,7 @@ jobs:
       - name: Pubblica il carosello
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+          IG_FB_TOKEN: ${{ secrets.IG_FB_TOKEN }}
           FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           NAME: ${{ inputs.name }}
