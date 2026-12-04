@@ -1,0 +1,8 @@
+Audio Illusion #24: Same level in the file. Which one is louder, A or B?
+
+A is a low tone at 125 Hz, B a high one at 3,000 Hz, at exactly the same level in the file. Your ears are far less sensitive to low notes and most sensitive around 2,000 to 5,000 Hz, so B sounds much louder. These are the equal-loudness contours (Fletcher and Munson, 1933), and it's why bass needs so many more decibels in a mix. Small speakers make the gap even bigger.
+
+Comment A or B. Then send it to someone who mixes.
+The other 23 illusions are on my profile.
+
+#erinsoundlab #fletchermunson #mixing #audioillusion #psychoacoustics

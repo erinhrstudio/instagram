@@ -22,7 +22,13 @@
     "ronzio-rete",
     "dolce-amaro",
     "bouba-kiki",
-    "basso-mancante"
+    "basso-mancante",
+    "beat-accelera",
+    "stessa-nota",
+    "due-o-tre",
+    "stesso-volume",
+    "beat-nota",
+    "stesso-tempo"
   ],
   "reel_da": "2026-10-06",
   "salta": [
@@ -169,5 +175,10 @@
   "tema_lab": {
     "da": "continuita",
     "nota": "29/11/2026 Giuseppe: nuova grafica LAB (reels/tema_lab.py) dal Reel #14, pubblicato subito su sua richiesta. Trama tolex leggera dietro (sua richiesta). TEMA=classico per lo stile vecchio."
+  },
+  "formato_nuovo": {
+    "da": "basso-mancante",
+    "generatore": "tools/reel_formato_nuovo.py (e tools/reel_basso_mancante.py)",
+    "nota": "4/12/2026 Giuseppe: d'ora in poi sempre e solo Reel nel formato nuovo. Domanda secca sulla percezione di chi guarda dal primo fotogramma, suono da 0 s, funziona dalla cassa del telefono, illusione famosa (niente curiosita' senza test), risposta entro ~12 s, invito a mandarlo, look V4, niente flash del logo. Mai aggiungere settimana.extra per post pubblicati fuori coda."
   }
 }
