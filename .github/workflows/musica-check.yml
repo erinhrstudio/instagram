@@ -1,0 +1,24 @@
+name: "Musica: verifica Audio API"
+
+# Controlla il token Facebook Login (IG_FB_TOKEN) e mostra i brani disponibili, senza pubblicare niente.
+on:
+  workflow_dispatch:
+    inputs:
+      cerca:
+        description: "Parola da cercare (vuoto = brani di tendenza)"
+        required: false
+        default: ""
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q requests
+      - env:
+          IG_FB_TOKEN: ${{ secrets.IG_FB_TOKEN }}
+          CERCA: ${{ inputs.cerca }}
+        run: python -m tools.musica_check $CERCA
