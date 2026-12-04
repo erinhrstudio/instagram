@@ -57,6 +57,7 @@ def paragraph(c, y, lines, k0, k):
 # così chi guarda ha un motivo per seguire. La prossima è il Reel con audio proprio
 # che viene dopo questo in state/coda.json.
 TITOLI = {
+    "basso-mancante": "WHICH ONE HAS THE BASS?",
     "nota-fantasma": "THE NOTE YOUR EAR INVENTS",
     "volume-sale": "WHICH ONE CHANGED MORE?",
     "ronzio-rete": "THE HUM THAT DATES RECORDINGS",
@@ -94,7 +95,7 @@ TITOLI = {
 # Dal 9/11 le illusioni sono una serie numerata (piano 1.000 follower): il numero va sul video e nel finale.
 # numerazione della pagina nuova @erin.soundlab (dal 2026-11-08): le 9 migliori di prima, poi le nuove
 ORDINE_SERIE = ["beat-infinito", "mascheramento", "test-udito", "fischio-silenzio", "battito-binaurale", "rumore-nota", "scala-infinita", "tritono", "scale-zigzag", "galoppo", "melodia-misteriosa", "davanti-dietro", "armonica-stonata", "continuita",
-                 "nota-fantasma", "volume-sale", "ronzio-rete", "dolce-amaro", "bouba-kiki"]
+                 "nota-fantasma", "volume-sale", "ronzio-rete", "dolce-amaro", "bouba-kiki", "basso-mancante"]
 NUMERI = {n: i + 1 for i, n in enumerate(ORDINE_SERIE)}
 # TikTok (@erinhrstudio) continua la numerazione vecchia: con SERIE=tiktok si usano questa e l'ordine del vecchio account
 NUMERI_TIKTOK = {"galoppo": 18, "melodia-misteriosa": 19, "test-udito": 20, "davanti-dietro": 21,

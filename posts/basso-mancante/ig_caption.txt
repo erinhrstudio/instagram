@@ -1,0 +1,8 @@
+Audio Illusion #20: Which one has the bass, A or B? Phone speaker, no headphones.
+
+A has no bass at all. I removed every frequency at 55 Hz and kept only the harmonics above it. B is the opposite: nothing but pure 55 Hz. Your phone speaker can't play that low, so B almost disappears, while in A your brain rebuilds the missing low note from the pattern of its harmonics. It's called the missing fundamental, and it's why you hear bass lines on a phone at all.
+
+Comment A or B. Then send it to someone with headphones: they'll hear B. You didn't.
+The other 19 illusions are on my profile.
+
+#erinsoundlab #missingfundamental #psychoacoustics #audioillusion #bass
