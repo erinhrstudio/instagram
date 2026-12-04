@@ -10,7 +10,7 @@ import requests
 API = "https://graph.instagram.com/v23.0"
 TOK = os.environ["INSTAGRAM_TOKEN"]
 METRICS = ["reach", "views", "saved", "shares", "total_interactions", "follows", "profile_visits",
-           "ig_reels_avg_watch_time"]
+           "ig_reels_avg_watch_time", "reels_skip_rate"]
 
 
 def get(path, **params):
@@ -39,9 +39,9 @@ def main():
         cap = (m.get("caption") or "").split("\n")[0][:45].replace("|", "/")
         rows.append((m["timestamp"][:10], fmt, ins.get("views"), ins.get("reach"), ins.get("saved"),
                      ins.get("shares"), m.get("like_count"), m.get("comments_count"), ins.get("follows"),
-                     ins.get("profile_visits"), ins.get("ig_reels_avg_watch_time"), cap))
-    print("| data | formato | views | reach | salvati | condivisioni | like | commenti | follow | visite profilo | watch ms | post |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+                     ins.get("profile_visits"), ins.get("ig_reels_avg_watch_time"), ins.get("reels_skip_rate"), cap))
+    print("| data | formato | views | reach | salvati | condivisioni | like | commenti | follow | visite profilo | watch ms | skip 3s % | post |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r in rows:
         print("| " + " | ".join("" if v is None else str(v) for v in r) + " |")
     agg = defaultdict(list)
