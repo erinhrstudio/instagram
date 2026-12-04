@@ -1,0 +1,47 @@
+name: "Facebook: Reel arretrati"
+
+# Porta sulla Pagina Facebook i Reel già usciti su Instagram, pochi al giorno (dal più vecchio).
+on:
+  schedule:
+    - cron: "15 13 * * *"   # 14:15 ora italiana (inverno)
+  workflow_dispatch:
+    inputs:
+      quanti:
+        description: "Quanti Reel pubblicare in questa esecuzione"
+        required: false
+        default: "3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reel
+  cancel-in-progress: false
+
+jobs:
+  arretrati:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r requirements.txt
+      - run: git pull -q origin main
+      - env:
+          IG_FB_TOKEN: ${{ secrets.IG_FB_TOKEN }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          QUANTI: ${{ inputs.quanti || '3' }}
+        run: python -m tools.facebook_arretrati "$QUANTI"
+      - name: Registra
+        if: always()
+        run: |
+          git config user.name "reel-bot"
+          git config user.email "reel-bot@users.noreply.github.com"
+          git add state/published.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Facebook: Reel arretrati pubblicati"
+            git pull --rebase -q origin main && git push
+          fi

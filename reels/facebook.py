@@ -1,8 +1,8 @@
 """Pubblica lo stesso Reel anche sulla Pagina Facebook (API Reels delle Pagine).
 
-È indipendente dall'account Instagram: usa solo FB_PAGE_ID e FB_PAGE_TOKEN
-(token della Pagina, senza scadenza, con pages_manage_posts, pages_read_engagement, pages_show_list).
-Se mancano, non fa niente. Un errore qui non blocca mai Instagram.
+Token: FB_PAGE_ID + FB_PAGE_TOKEN se ci sono; altrimenti ricava Pagina e token della Pagina
+dal token "login con Facebook" IG_FB_TOKEN (serve pages_manage_posts), cercando la Pagina
+collegata a erin.soundlab. Se manca tutto, non fa niente. Un errore qui non blocca mai Instagram.
 """
 import os, time
 
@@ -18,19 +18,40 @@ def _check(r):
 
 
 def configured():
-    return bool(os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN"))
+    return bool((os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN")) or os.environ.get("IG_FB_TOKEN"))
+
+
+_PAGE = None
+
+
+def _page(username="erin.soundlab"):
+    """(id Pagina, token Pagina)."""
+    global _PAGE
+    if _PAGE:
+        return _PAGE
+    if os.environ.get("FB_PAGE_ID") and os.environ.get("FB_PAGE_TOKEN"):
+        _PAGE = os.environ["FB_PAGE_ID"], os.environ["FB_PAGE_TOKEN"]
+        return _PAGE
+    r = _check(requests.get(f"{API}/me/accounts", params={
+        "fields": "id,name,access_token,tasks,instagram_business_account{username}",
+        "access_token": os.environ["IG_FB_TOKEN"]}, timeout=30))
+    for p in r.get("data", []):
+        if (p.get("instagram_business_account") or {}).get("username") == username:
+            _PAGE = p["id"], p["access_token"]
+            return _PAGE
+    raise RuntimeError(f"Nessuna Pagina collegata a {username} con IG_FB_TOKEN")
 
 
 def check_page():
     """Verifica token e Pagina senza pubblicare niente."""
-    pid, tok = os.environ["FB_PAGE_ID"], os.environ["FB_PAGE_TOKEN"]
+    pid, tok = _page()
     return _check(requests.get(f"{API}/{pid}", params={"fields": "id,name", "access_token": tok}, timeout=30))
 
 
 def publish_reel(urls, description, wait_s=600):
     """Carica il video da un URL pubblico e lo pubblica come Reel della Pagina.
     Restituisce l'id del video su Facebook."""
-    pid, tok = os.environ["FB_PAGE_ID"], os.environ["FB_PAGE_TOKEN"]
+    pid, tok = _page()
     err = None
     for url in urls:
         try:

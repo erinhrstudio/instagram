@@ -16,10 +16,11 @@ jobs:
       - env:
           FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_FB_TOKEN: ${{ secrets.IG_FB_TOKEN }}
         run: |
           python -c "
           from reels import facebook
           if not facebook.configured():
-              raise SystemExit('Mancano FB_PAGE_ID (variabile) o FB_PAGE_TOKEN (secret).')
+              raise SystemExit('Manca IG_FB_TOKEN (o FB_PAGE_ID + FB_PAGE_TOKEN).')
           print('Pagina OK:', facebook.check_page()['name'])
           "

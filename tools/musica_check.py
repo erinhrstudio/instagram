@@ -23,6 +23,8 @@ def main():
         raise SystemExit("Manca il secret IG_FB_TOKEN.")
     me = _get("me", fields="id,name")
     print("Utente Facebook:", me.get("name"))
+    perms = [x["permission"] for x in _get("me/permissions").get("data", []) if x.get("status") == "granted"]
+    print("Permessi:", ", ".join(sorted(perms)))
     pages = _get("me/accounts", fields="id,name,instagram_business_account{id,username}").get("data", [])
     ig_id = None
     for p in pages:
