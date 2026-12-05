@@ -1112,7 +1112,8 @@
   "uscita_roma": "2026-12-05 18:00",
   "publish_at": "2026-12-05T17:00:00Z",
   "video_id": "kGIefueTVcU",
-  "sincronizzato": "2026-12-05T17:00:00Z"
+  "sincronizzato": "2026-12-05T17:00:00Z",
+  "pubblico": true
  },
  {
   "nome": "fantasma-19hz-en",
